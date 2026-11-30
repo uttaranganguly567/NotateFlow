@@ -1,0 +1,22 @@
+[project]
+name = "notateflow"
+version = "0.2.0"
+description = "Modular multi-instrument audio to MusicXML and MIDI CLI pipeline using MuScriptor and music21"
+readme = "README.md"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "muscriptor>=0.4.0",
+    "librosa>=0.10.0",
+    "soundfile>=0.12.0",
+    "music21>=9.0.0",
+    "pretty-midi>=0.2.10",
+    "huggingface-hub>=0.20.0",
+    "torch>=2.0.0",
+]
+
+[project.scripts]
+notateflow = "main:main"
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"

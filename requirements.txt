@@ -1,0 +1,19 @@
+# ==============================================================================
+# NotateFlow: Multi-Instrument Audio to MusicXML & MIDI Pipeline
+# Managed with uv | Python >= 3.11, < 3.12
+# ==============================================================================
+
+# Core End-to-End Transcription Model (PyPI)
+muscriptor>=0.4.0
+
+# Audio Loading, Feature Extraction, & Normalization
+librosa>=0.10.0
+soundfile>=0.12.0
+
+# Score Engraving, Quantization, Key Analysis, & Notation
+music21>=9.0.0
+pretty-midi>=0.2.10
+
+# Deep Learning Framework & Gated Weight Authentication
+torch>=2.0.0
+huggingface-hub>=0.20.0

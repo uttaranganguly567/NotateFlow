@@ -1,0 +1,9 @@
+{
+  "terminal.integrated.profiles.windows": {
+    "Projects Command Prompt": {
+      "path": "cmd.exe",
+      "args": ["/k", "act Projects"]
+    }
+  },
+  "terminal.integrated.defaultProfile.windows": "Projects Command Prompt"
+}

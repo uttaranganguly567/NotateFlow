@@ -9,3 +9,6 @@ sample_mix.wav
 *.egg-info/
 dist/
 build/
+
+# Internal agent audit protocol file (keep local only)
+AGENTS.md

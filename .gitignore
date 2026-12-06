@@ -4,8 +4,12 @@ __pycache__/
 *.pyo
 *.pyd
 .pytest_cache/
+test_audio/
+outputs/
 demo_output/
 sample_mix.wav
+.env
+.DS_Store
 *.egg-info/
 dist/
 build/

@@ -37,3 +37,23 @@ We implemented an **asynchronous submit-and-poll** pattern (`POST /api/v1/jobs` 
 ## Consequences
 - Mobile clients (e.g., React Native) and web frontends never hit HTTP request timeouts.
 - Swapping local SQLite/filesystem/BackgroundTasks for Postgres/S3/Modal/RunPod in Phase 3 requires zero changes to the FastAPI routes or schemas.
+
+---
+
+# ADR-003: Hybrid Local-and-Serverless-GPU Adapter Pattern
+
+## Status
+Accepted
+
+## Context
+Running `muscriptor` (`large` or `medium`) in production requires an NVIDIA GPU, whereas keeping a dedicated GPU VM running 24/7 is expensive when traffic is intermittent. Meanwhile, developers need to run and test the full API locally on a laptop without cloud credentials.
+
+## Decision
+We implemented a **hybrid adapter pattern** controlled entirely by environment variables (`NOTATEFLOW_WORKER_BACKEND` and `NOTATEFLOW_STORAGE_BACKEND`):
+- **Local Mode (Default)**: Uses `LocalStorageBackend`, `SQLiteJobStore`, and `execute_transcription_job` in-process.
+- **Cloud Mode**: Uses `S3StorageBackend` (AWS S3 / Cloudflare R2 via Boto3) and `execute_modal_transcription_job`, which dispatches inference to a serverless Modal L4 GPU container (`src/cloud/modal_worker.py`) with a persistent `modal.Volume` caching Hugging Face weights.
+
+## Consequences
+- **Zero Idle GPU Cost**: Modal scales to zero when no transcription jobs are running.
+- **Fast Local Development**: Developers iterate locally with zero cloud setup required.
+- **Lean API Gateway**: The FastAPI `Dockerfile` excludes PyTorch/CUDA when acting as a gateway to Modal.

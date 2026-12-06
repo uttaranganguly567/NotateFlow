@@ -55,8 +55,12 @@ from .schemas import (
     JobStatus,
     JobSubmitResponse,
 )
-from .storage import LocalStorageBackend, StorageBackend
-from .worker import PipelineRunnerFn, execute_transcription_job
+from .storage import LocalStorageBackend, S3StorageBackend, StorageBackend
+from .worker import (
+    PipelineRunnerFn,
+    execute_modal_transcription_job,
+    execute_transcription_job,
+)
 
 
 def _record_to_detail(record: JobRecord) -> JobDetailResponse:
@@ -104,6 +108,20 @@ def _map_pipeline_exception(exc: NotateFlowError) -> int:
     return status.HTTP_500_INTERNAL_SERVER_ERROR
 
 
+def create_storage_backend(cfg: APISettings) -> StorageBackend:
+    """Instantiate local or S3-compatible storage based on configuration."""
+    if cfg.storage_backend == "s3":
+        return S3StorageBackend(
+            bucket_name=cfg.s3_bucket or "",
+            endpoint_url=cfg.s3_endpoint_url,
+            region_name=cfg.s3_region,
+            aws_access_key_id=cfg.s3_access_key_id,
+            aws_secret_access_key=cfg.s3_secret_access_key,
+            local_cache_dir=cfg.storage_dir / "s3_cache",
+        )
+    return LocalStorageBackend(cfg.storage_dir)
+
+
 def create_app(
     settings: Optional[APISettings] = None,
     job_store: Optional[JobStore] = None,
@@ -113,7 +131,7 @@ def create_app(
     """Create and configure the FastAPI application."""
     cfg = settings or get_settings()
     store = job_store or SQLiteJobStore(cfg.database_path)
-    store_backend = storage or LocalStorageBackend(cfg.storage_dir)
+    store_backend = storage or create_storage_backend(cfg)
 
     application = FastAPI(
         title="NotateFlow API",
@@ -230,15 +248,27 @@ def create_app(
         )
         store.create_job(record)
 
-        background_tasks.add_task(
-            execute_transcription_job,
-            job_id=job_id,
-            input_audio_path=saved_input,
-            parameters=params,
-            job_store=store,
-            storage=store_backend,
-            pipeline_runner=pipeline_runner,
-        )
+        if cfg.worker_backend == "modal":
+            background_tasks.add_task(
+                execute_modal_transcription_job,
+                job_id=job_id,
+                input_audio_path=saved_input,
+                parameters=params,
+                job_store=store,
+                storage=store_backend,
+                modal_app_name=cfg.modal_app_name,
+                modal_function_name=cfg.modal_function_name,
+            )
+        else:
+            background_tasks.add_task(
+                execute_transcription_job,
+                job_id=job_id,
+                input_audio_path=saved_input,
+                parameters=params,
+                job_store=store,
+                storage=store_backend,
+                pipeline_runner=pipeline_runner,
+            )
 
         return JobSubmitResponse(
             job_id=job_id,

@@ -131,3 +131,22 @@ Once running, open the interactive Swagger UI documentation at:
 - `GET /api/v1/jobs/{job_id}`: Poll job status (`queued`, `processing`, `completed`, `failed`), stage timings, and artifact download URLs.
 - `GET /api/v1/jobs`: List recent jobs (paginated, newest first).
 - `GET /api/v1/jobs/{job_id}/artifacts/{artifact_type}`: Download `musicxml` or `midi` output.
+
+### Deploying the Modal Serverless GPU Worker (Cloud Mode)
+
+1. **Authenticate with Modal**:
+   ```bash
+   uv run modal setup
+   ```
+2. **Create the Hugging Face Secret in Modal**:
+   ```bash
+   uv run modal secret create notateflow-hf-secret HF_TOKEN=hf_your_token_here
+   ```
+3. **Deploy the GPU Worker**:
+   ```bash
+   uv run modal deploy src/cloud/modal_worker.py
+   ```
+4. **Toggle Between Local Mode and Cloud Mode**:
+   Copy `.env.example` to `.env` and set:
+   - **Local Mode (default)**: `NOTATEFLOW_WORKER_BACKEND=local`, `NOTATEFLOW_STORAGE_BACKEND=local`
+   - **Cloud GPU + S3/R2 Mode**: `NOTATEFLOW_WORKER_BACKEND=modal`, `NOTATEFLOW_STORAGE_BACKEND=s3` (plus your `NOTATEFLOW_S3_*` credentials).

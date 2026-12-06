@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import List, Set
+from typing import List, Optional, Set
 
 
 def _parse_cors_origins(raw: str) -> List[str]:
@@ -56,6 +56,37 @@ class APISettings:
         default_factory=lambda: _parse_cors_origins(
             os.environ.get("NOTATEFLOW_CORS_ORIGINS", "*")
         )
+    )
+
+    # Storage backend selection: "local" (default) or "s3"
+    storage_backend: str = field(
+        default_factory=lambda: os.environ.get("NOTATEFLOW_STORAGE_BACKEND", "local").lower()
+    )
+    s3_endpoint_url: Optional[str] = field(
+        default_factory=lambda: os.environ.get("NOTATEFLOW_S3_ENDPOINT_URL") or None
+    )
+    s3_bucket: Optional[str] = field(
+        default_factory=lambda: os.environ.get("NOTATEFLOW_S3_BUCKET") or None
+    )
+    s3_region: str = field(
+        default_factory=lambda: os.environ.get("NOTATEFLOW_S3_REGION", "auto")
+    )
+    s3_access_key_id: Optional[str] = field(
+        default_factory=lambda: os.environ.get("NOTATEFLOW_S3_ACCESS_KEY_ID") or None
+    )
+    s3_secret_access_key: Optional[str] = field(
+        default_factory=lambda: os.environ.get("NOTATEFLOW_S3_SECRET_ACCESS_KEY") or None
+    )
+
+    # Worker backend selection: "local" (default) or "modal"
+    worker_backend: str = field(
+        default_factory=lambda: os.environ.get("NOTATEFLOW_WORKER_BACKEND", "local").lower()
+    )
+    modal_app_name: str = field(
+        default_factory=lambda: os.environ.get("NOTATEFLOW_MODAL_APP_NAME", "notateflow-gpu")
+    )
+    modal_function_name: str = field(
+        default_factory=lambda: os.environ.get("NOTATEFLOW_MODAL_FUNCTION_NAME", "transcribe_remote")
     )
 
 

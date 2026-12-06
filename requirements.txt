@@ -17,3 +17,9 @@ pretty-midi>=0.2.10
 # Deep Learning Framework & Gated Weight Authentication
 torch>=2.0.0
 huggingface-hub>=0.20.0
+
+# REST API Server & Testing
+fastapi>=0.110.0
+uvicorn[standard]>=0.27.0
+python-multipart>=0.0.9
+httpx>=0.27.0

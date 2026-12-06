@@ -17,3 +17,23 @@ We selected **MuScriptor** (`muscriptor`) for end-to-end multi-instrument audio-
 ## License & Compliance Note
 - **MuScriptor Weights**: Gated on Hugging Face under **CC BY-NC 4.0** (Attribution-NonCommercial 4.0 International).
 - **Usage Scope**: Intended strictly for non-commercial prototyping, research, and evaluation. Users must accept the license terms on Hugging Face and authenticate via `HF_TOKEN` or `huggingface-cli login`.
+
+---
+
+# ADR-002: Asynchronous Job-Polling Architecture for the REST API
+
+## Status
+Accepted
+
+## Context
+Audio transcription with MuScriptor and score engraving with `music21` takes several seconds to minutes depending on audio length and hardware (CPU vs. GPU). Holding an HTTP connection open synchronously for the entire duration risks client/proxy timeouts (e.g., 30–60s gateway limits on mobile networks, Cloudflare, or serverless platforms) and blocks server worker threads.
+
+## Decision
+We implemented an **asynchronous submit-and-poll** pattern (`POST /api/v1/jobs` returning `202 Accepted` + `GET /api/v1/jobs/{job_id}` polling + `GET /api/v1/jobs/{job_id}/artifacts/{artifact_type}` download) backed by two clean abstractions:
+1. **`JobStore` (`src/api/job_store.py`)**: Abstract interface with a local `SQLiteJobStore` implementation, swappable for PostgreSQL/Redis in production.
+2. **`StorageBackend` (`src/api/storage.py`)**: Abstract interface with a local `LocalStorageBackend` organized by `job_id`, swappable for S3/GCS/R2 object storage.
+3. **`worker.py`**: Decoupled background execution adapter that invokes `run_pipeline` and cleans up temporary working directories.
+
+## Consequences
+- Mobile clients (e.g., React Native) and web frontends never hit HTTP request timeouts.
+- Swapping local SQLite/filesystem/BackgroundTasks for Postgres/S3/Modal/RunPod in Phase 3 requires zero changes to the FastAPI routes or schemas.

@@ -7,6 +7,10 @@ __pycache__/
 test_audio/
 outputs/
 demo_output/
+api_storage/
+*.db
+*.sqlite
+*.sqlite3
 sample_mix.wav
 .env
 .DS_Store

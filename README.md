@@ -114,20 +114,20 @@ uv run main.py --input waltz.mp3 --output-dir ./output --time-sig 3/4 --quantize
 
 ## FastAPI & Serverless GPU Deployment (Week 2)
 
-All pipeline stages are decoupled from `main.py` and can be directly wrapped inside a FastAPI service:
+NotateFlow includes a modular FastAPI REST API (`src/api/`) that wraps the transcription pipeline behind an asynchronous submit-and-poll job workflow.
 
-```python
-from pipeline.runner import PipelineConfig, run_pipeline
+### Starting the Local API Server
 
-config = PipelineConfig(
-    input_path="uploads/orchestra.wav",
-    output_dir="/tmp/results",
-    model_size="large",
-    instruments=["acoustic_piano", "violin", "cello"],
-    time_signature="4/4",
-    quantize_grid=16,
-    keep_drums=False,
-)
-result = run_pipeline(config)
-print("Score generated at:", result.musicxml_path)
+```bash
+uv run uvicorn src.api.app:app --reload --host 0.0.0.0 --port 8000
 ```
+
+Once running, open the interactive Swagger UI documentation at:
+- **Swagger UI**: `http://localhost:8000/docs`
+- **Health Check**: `GET http://localhost:8000/health`
+
+### Key API Endpoints
+- `POST /api/v1/jobs`: Submit an audio file + optional parameters (`model_size`, `instruments`, `bpm`, `time_signature`, `quantize_grid`, `keep_drums`). Returns `202 Accepted` with `job_id` and `status_url`.
+- `GET /api/v1/jobs/{job_id}`: Poll job status (`queued`, `processing`, `completed`, `failed`), stage timings, and artifact download URLs.
+- `GET /api/v1/jobs`: List recent jobs (paginated, newest first).
+- `GET /api/v1/jobs/{job_id}/artifacts/{artifact_type}`: Download `musicxml` or `midi` output.
